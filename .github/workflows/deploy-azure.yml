@@ -28,10 +28,18 @@ jobs:
         run: |
           echo ${{ secrets.ACR_PASSWORD }} | docker login ${{ secrets.ACR_LOGIN_SERVER }} -u ${{ secrets.ACR_USERNAME }} --password-stdin
       
-      - name: Build Docker image
+      - name: Build and push Docker image
         run: |
-          docker build -t ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} .
-          docker tag ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
+            --build-arg SUPABASE_SERVICE_ROLE_KEY="${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            --build-arg SENTRY_AUTH_TOKEN="" \
+            -t ${{ secrets.ACR_LOGIN_SERVER }}/action-board:${{ github.sha }} \
+            -t ${{ secrets.ACR_LOGIN_SERVER }}/action-board:latest \
+            .
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/action-board:${{ github.sha }}
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/action-board:latest
       
       - name: Push Docker image to ACR
         run: |
