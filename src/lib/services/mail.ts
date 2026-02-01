@@ -6,19 +6,19 @@ import Mailgun from "mailgun.js";
 const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY;
 const MAILGUN_DOMAIN: string = process.env.MAILGUN_DOMAIN ?? "";
 
-if (!MAILGUN_API_KEY) {
-  throw new Error("MAILGUN_API_KEY is not set");
-}
-if (!MAILGUN_DOMAIN) {
-  throw new Error("MAILGUN_DOMAIN is not set");
+// Mailgunが設定されていない場合は警告だけ出してスキップ
+const isMailgunConfigured = MAILGUN_API_KEY && MAILGUN_DOMAIN;
+
+if (!isMailgunConfigured) {
+  console.warn("Mailgun is not configured. Email sending will be disabled.");
 }
 
-const mailgun = new Mailgun(formData);
-const mg = mailgun.client({
+const mailgun = isMailgunConfigured ? new Mailgun(formData) : null;
+const mg = mailgun?.client({
   username: "api",
-  key: MAILGUN_API_KEY,
+  key: MAILGUN_API_KEY!,
   url: process.env.MAILGUN_API_BASE_URL || "https://api.mailgun.net",
-});
+}) ?? null;
 
 export async function sendMail({
   to,
@@ -29,6 +29,11 @@ export async function sendMail({
   subject: string;
   html: string;
 }) {
+  if (!mg) {
+    console.warn("Mailgun not configured. Skipping email to:", to);
+    return;
+  }
+
   await mg.messages
     .create(MAILGUN_DOMAIN, {
       from: `"チームみらい" <noreply@${MAILGUN_DOMAIN}>`,
@@ -46,6 +51,11 @@ export async function sendMail({
 }
 
 export async function sendWelcomeMail(to: string) {
+  if (!mg) {
+    console.warn("Mailgun not configured. Skipping welcome email to:", to);
+    return;
+  }
+
   let html = "";
   try {
     const templatePath = path.join(process.cwd(), "public/welcome.html");
